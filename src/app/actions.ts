@@ -26,7 +26,7 @@ export async function renderZplAction(data: FormData): Promise<string> {
         method: 'POST',
         headers: {
             'Accept': 'image/png', // We want a PNG back
-            'Content-Type': 'application/x-www-form-urlencoded'
+            'Content-Type': 'text/plain'
         },
         body: zpl
     });
