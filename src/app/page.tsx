@@ -5,6 +5,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2, Download, FileText, Bot, Grid, ZoomIn, ZoomOut, Redo, Eraser } from "lucide-react";
+import { saveAs } from "file-saver";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -24,6 +25,7 @@ import {
   EXAMPLE_ZPL, DPI_OPTIONS, UNIT_OPTIONS, DEFAULT_DPI, DEFAULT_WIDTH,
   DEFAULT_HEIGHT, DEFAULT_UNIT,
 } from "@/lib/constants";
+import { renderZplAction } from "./actions";
 
 const formSchema = z.object({
   zpl: z.string().min(1, "ZPL code cannot be empty."),
@@ -76,11 +78,42 @@ export default function ZplPlayground() {
   const handleRender = useCallback(async (data: FormData) => {
     setIsLoading(true);
     setRenderResult(null);
-    toast({
-        title: "Render not implemented",
-        description: "The rendering logic needs to be implemented.",
-        variant: "destructive",
-    });
+    try {
+        const result = await renderZplAction(data);
+        const { width, height, unit, dpi, orientation } = data;
+        
+        let widthPx, heightPx;
+        if (unit === 'in') {
+            widthPx = width * dpi;
+            heightPx = height * dpi;
+        } else { // mm
+            widthPx = (width / 25.4) * dpi;
+            heightPx = (height / 25.4) * dpi;
+        }
+
+        if (orientation === '90') {
+            [widthPx, heightPx] = [heightPx, widthPx];
+        }
+
+        setRenderResult({
+            imageDataUrl: result,
+            widthPx: widthPx,
+            heightPx: heightPx,
+            logs: ["Rendered successfully via Labelary API."],
+            orientation: orientation,
+            dpi: dpi
+        });
+    } catch (error) {
+        let message = "An unknown error occurred.";
+        if (error instanceof Error) {
+            message = error.message;
+        }
+        toast({
+            title: "Render Failed",
+            description: message,
+            variant: "destructive",
+        });
+    }
     setIsLoading(false);
   }, [toast]);
 
@@ -103,7 +136,12 @@ export default function ZplPlayground() {
       toast({ title: "Nothing to download", description: "Please render a label first.", variant: "destructive" });
       return;
     }
-    // Download logic to be implemented
+
+    if (format === 'png') {
+        saveAs(renderResult.imageDataUrl, "label.png");
+    } else {
+        toast({ title: "PDF Download", description: "PDF download is not implemented with this render method.", variant: "destructive" });
+    }
   };
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -291,7 +329,7 @@ export default function ZplPlayground() {
                   <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('png')} disabled={!renderResult}>
                     <Download className="mr-2 h-4 w-4" /> PNG
                   </Button>
-                  <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('pdf')} disabled={!renderResult}>
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('pdf')} disabled={true}>
                     <Download className="mr-2 h-4 w-4" /> PDF
                   </Button>
                 </div>
@@ -329,6 +367,11 @@ export default function ZplPlayground() {
                         style={{ width: `${renderResult.widthPx * zoom}px`, height: `${renderResult.heightPx * zoom}px`, imageRendering: 'pixelated' }}
                         className="transition-transform duration-200 ease-in-out shadow-lg"
                     />
+                ) : isLoading ? (
+                    <div className="text-center text-muted-foreground flex flex-col items-center gap-4">
+                        <Loader2 className="animate-spin h-8 w-8"/>
+                        <p>Rendering label...</p>
+                    </div>
                 ) : (
                     <div className="text-center text-muted-foreground">
                         <p>Click "Render" to preview your label.</p>
