@@ -32,20 +32,15 @@ export async function renderZplAction(data: FormData): Promise<string> {
     const dpmm = dpiToDpmm(dpi);
     const url = `https://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
 
-    const headers = new Headers();
-    headers.append('Accept', 'image/png');
-    // Labelary API expects ZPL as raw text in the body
-    headers.append('Content-Type', 'text/plain');
-
-    const request = new Request(url, {
+    const response = await fetch(url, {
         method: 'POST',
-        headers: headers,
-        body: zpl,
-        redirect: 'follow'
+        headers: {
+            'Accept': 'image/png',
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: zpl
     });
     
-    const response = await fetch(request);
-
     if (!response.ok) {
         const errorText = await response.text();
         throw new Error(`Labelary API Error: ${response.status} - ${errorText}`);
