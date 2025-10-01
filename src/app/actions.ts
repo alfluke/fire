@@ -13,6 +13,15 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+function dpiToDpmm(dpi: number): number {
+    switch (dpi) {
+        case 203: return 8;
+        case 300: return 12;
+        case 600: return 24;
+        default: return 8; // Default to 8 dpmm (203 dpi)
+    }
+}
+
 export async function renderZplAction(data: FormData): Promise<string> {
     const { zpl, dpi, width, height, orientation, unit } = data;
 
@@ -20,10 +29,12 @@ export async function renderZplAction(data: FormData): Promise<string> {
     const widthIn = unit === 'mm' ? width / 25.4 : width;
     const heightIn = unit === 'mm' ? height / 25.4 : height;
     
-    const url = `https://api.labelary.com/v1/printers/${dpi}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
+    const dpmm = dpiToDpmm(dpi);
+    const url = `https://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
 
     const headers = new Headers();
     headers.append('Accept', 'image/png');
+    // Labelary API expects ZPL as raw text in the body
     headers.append('Content-Type', 'text/plain');
 
     const request = new Request(url, {
