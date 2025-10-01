@@ -62,7 +62,7 @@ export async function zplRender(options: ZplRenderOptions): Promise<ZplRenderOut
     const trimmedLine = line.trim();
     if (trimmedLine.startsWith('~DG')) {
       try {
-        const dgRegex = /~DGR:([^,]+),(\d+),(\d+),:Z64:([A-Za-z0-9+/=:]+)/;
+        const dgRegex = /~DGR?:([^,]+),(\d+),(\d+),:Z64:([A-Za-z0-9+/=:]+)/;
         const match = trimmedLine.match(dgRegex);
         if (match) {
           const [, name, totalBytes, bytesPerLine, payload] = match;
@@ -103,7 +103,7 @@ export async function zplRender(options: ZplRenderOptions): Promise<ZplRenderOut
       };
     } else if (trimmedLine.startsWith('^XG')) {
         try {
-            const xgRegex = /\^XGR:([^,]+),(\d*),(\d*)/;
+            const xgRegex = /\^XGR?:([^,]+),(\d*),(\d*)/;
             const match = trimmedLine.match(xgRegex);
             if (match) {
                 const [, name, scaleXStr, scaleYStr] = match;
@@ -115,7 +115,7 @@ export async function zplRender(options: ZplRenderOptions): Promise<ZplRenderOut
                     ctx.fillStyle = 'black';
                     for (let row = 0; row < image.height; row++) {
                         for (let col = 0; col < image.width; col++) {
-                            const byteIndex = row * (image.width / 8) + Math.floor(col / 8);
+                            const byteIndex = row * Math.ceil(image.width / 8) + Math.floor(col / 8);
                             const bitIndex = 7 - (col % 8);
                             if (byteIndex < image.data.length) {
                                 const byte = image.data[byteIndex];
