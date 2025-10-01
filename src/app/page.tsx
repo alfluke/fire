@@ -25,7 +25,7 @@ import {
   EXAMPLE_ZPL, DPI_OPTIONS, UNIT_OPTIONS, DEFAULT_DPI, DEFAULT_WIDTH,
   DEFAULT_HEIGHT, DEFAULT_UNIT,
 } from "@/lib/constants";
-import { renderZplAction } from "./actions";
+import { renderZplAction, downloadPdfAction } from "./actions";
 
 const formSchema = z.object({
   zpl: z.string().min(1, "ZPL code cannot be empty."),
@@ -50,6 +50,7 @@ export interface ZplRenderOutput {
 export default function ZplPlayground() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [renderResult, setRenderResult] = useState<ZplRenderOutput | null>(null);
   const [zoom, setZoom] = useState(1);
   const [showGrid, setShowGrid] = useState(true);
@@ -132,7 +133,7 @@ export default function ZplPlayground() {
   };
   
   const handleDownload = async (format: 'png' | 'pdf') => {
-    if (!renderResult?.imageDataUrl) {
+    if (!renderResult) {
       toast({ title: "Nothing to download", description: "Please render a label first.", variant: "destructive" });
       return;
     }
@@ -140,7 +141,24 @@ export default function ZplPlayground() {
     if (format === 'png') {
         saveAs(renderResult.imageDataUrl, "label.png");
     } else {
-        toast({ title: "PDF Download", description: "PDF download is not implemented with this render method.", variant: "destructive" });
+        setIsDownloadingPdf(true);
+        try {
+            const formData = getValues();
+            const pdfDataUrl = await downloadPdfAction(formData);
+            saveAs(pdfDataUrl, "label.pdf");
+        } catch (error) {
+            let message = "An unknown error occurred while generating the PDF.";
+            if (error instanceof Error) {
+                message = error.message;
+            }
+            toast({
+                title: "PDF Download Failed",
+                description: message,
+                variant: "destructive",
+            });
+        } finally {
+            setIsDownloadingPdf(false);
+        }
     }
   };
 
@@ -329,8 +347,9 @@ export default function ZplPlayground() {
                   <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('png')} disabled={!renderResult}>
                     <Download className="mr-2 h-4 w-4" /> PNG
                   </Button>
-                  <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('pdf')} disabled={true}>
-                    <Download className="mr-2 h-4 w-4" /> PDF
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('pdf')} disabled={!renderResult || isDownloadingPdf}>
+                    {isDownloadingPdf ? <Loader2 className="animate-spin mr-2" /> : <Download className="mr-2 h-4 w-4" />}
+                     PDF
                   </Button>
                 </div>
               </form>

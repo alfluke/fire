@@ -22,20 +22,19 @@ function dpiToDpmm(dpi: number): number {
     }
 }
 
-export async function renderZplAction(data: FormData): Promise<string> {
+async function fetchLabelary(data: FormData, format: 'png' | 'pdf'): Promise<ArrayBuffer> {
     const { zpl, dpi, width, height, orientation, unit } = data;
 
-    // Use inches for the Labelary API
     const widthIn = unit === 'mm' ? width / 25.4 : width;
     const heightIn = unit === 'mm' ? height / 25.4 : height;
     
     const dpmm = dpiToDpmm(dpi);
-    const url = `https://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
+    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
 
     const response = await fetch(url, {
         method: 'POST',
         headers: {
-            'Accept': 'image/png',
+            'Accept': format === 'pdf' ? 'application/pdf' : 'image/png',
             'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: zpl
@@ -46,8 +45,18 @@ export async function renderZplAction(data: FormData): Promise<string> {
         throw new Error(`Labelary API Error: ${response.status} - ${errorText}`);
     }
 
-    const imageBuffer = await response.arrayBuffer();
+    return response.arrayBuffer();
+}
+
+
+export async function renderZplAction(data: FormData): Promise<string> {
+    const imageBuffer = await fetchLabelary(data, 'png');
     const base64Image = Buffer.from(imageBuffer).toString('base64');
-    
     return `data:image/png;base64,${base64Image}`;
+}
+
+export async function downloadPdfAction(data: FormData): Promise<string> {
+    const pdfBuffer = await fetchLabelary(data, 'pdf');
+    const base64Pdf = Buffer.from(pdfBuffer).toString('base64');
+    return `data:application/pdf;base64,${base64Pdf}`;
 }
