@@ -14,11 +14,11 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 export async function renderZplAction(data: FormData): Promise<string> {
-    const { zpl, dpi, width, height, orientation } = data;
+    const { zpl, dpi, width, height, orientation, unit } = data;
 
     // Use inches for the Labelary API
-    const widthIn = data.unit === 'mm' ? data.width / 25.4 : data.width;
-    const heightIn = data.unit === 'mm' ? data.height / 25.4 : data.height;
+    const widthIn = unit === 'mm' ? width / 25.4 : width;
+    const heightIn = unit === 'mm' ? height / 25.4 : height;
     
     const url = `https://api.labelary.com/v1/printers/${dpi}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
 
