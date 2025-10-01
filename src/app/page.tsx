@@ -79,12 +79,10 @@ export default function ZplPlayground() {
   useEffect(() => {
     const labelCount = countLabels(zplValue);
     setTotalLabels(labelCount > 0 ? labelCount : 1);
-    if (currentLabelIndex > labelCount && labelCount > 0) {
-        setCurrentLabelIndex(labelCount);
-    } else if (labelCount === 0) {
-        setCurrentLabelIndex(1);
+    if (currentLabelIndex > (labelCount || 1)) {
+        setCurrentLabelIndex(labelCount || 1);
     }
-  }, [zplValue, countLabels, currentLabelIndex]);
+  }, [zplValue, countLabels]);
 
 
   useEffect(() => {
@@ -101,6 +99,7 @@ export default function ZplPlayground() {
     try {
         const result = await renderZplAction(data, labelIndex);
         const { width, height, unit, dpi, orientation } = data;
+        const currentTotalLabels = countLabels(data.zpl) > 0 ? countLabels(data.zpl) : 1;
         
         let widthPx, heightPx;
         if (unit === 'in') {
@@ -119,7 +118,7 @@ export default function ZplPlayground() {
             imageDataUrl: result,
             widthPx: widthPx,
             heightPx: heightPx,
-            logs: [`Rendered label ${labelIndex} of ${totalLabels} successfully via Labelary API.`],
+            logs: [`Rendered label ${labelIndex} of ${currentTotalLabels} successfully via Labelary API.`],
             orientation: orientation,
             dpi: dpi
         });
@@ -135,7 +134,7 @@ export default function ZplPlayground() {
         });
     }
     setIsLoading(false);
-  }, [toast, totalLabels]);
+  }, [toast, countLabels]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -227,9 +226,6 @@ export default function ZplPlayground() {
   const physicalHeight = currentUnit === 'mm' ? currentHeight.toFixed(1) : currentHeight.toFixed(2);
 
   const onRenderSubmit = (data: FormData) => {
-    const labelCount = countLabels(data.zpl);
-    setTotalLabels(labelCount > 0 ? labelCount : 1);
-    setCurrentLabelIndex(1);
     handleRender(data, 1);
   };
 
@@ -375,7 +371,7 @@ export default function ZplPlayground() {
 
                 <div className="flex flex-col sm:flex-row gap-2 mt-auto pt-4">
                   <Button type="submit" className="w-full" disabled={isLoading || !zplValue}>
-                    {isLoading && currentLabelIndex === 1 ? <Loader2 className="animate-spin mr-2" /> : <Redo className="mr-2 h-4 w-4"/>}
+                    {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Redo className="mr-2 h-4 w-4"/>}
                     Render
                   </Button>
                   <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('png')} disabled={!renderResult}>

@@ -37,7 +37,6 @@ async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex: 
         method: 'POST',
         headers: {
             'Accept': format === 'pdf' ? 'application/pdf' : 'image/png',
-            'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: zpl
     });
