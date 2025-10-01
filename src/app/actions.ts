@@ -35,11 +35,11 @@ async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex?:
     // For PDF downloads, do not append the index, so the API respects the ZPL's ^PQ command.
     const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientationValue}${labelIndex !== undefined ? `/${labelIndex}` : ''}`;
     
-    // The Labelary API expects the ZPL code as a raw string in the body for x-www-form-urlencoded requests
     const response = await fetch(url, {
         method: 'POST',
         headers: {
             'Accept': format === 'pdf' ? 'application/pdf' : 'image/png',
+            // This combination is crucial. The API expects a form-urlencoded content type, but with the ZPL string directly in the body.
             'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: zpl

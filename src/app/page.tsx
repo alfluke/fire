@@ -73,10 +73,12 @@ export default function ZplPlayground() {
   const zplValue = watch("zpl");
 
   const countLabels = useCallback((zpl: string) => {
+      // A more robust way to count labels, accounting for ^PQ command.
       const pqMatch = zpl.match(/\^PQ(\d+)/);
       if (pqMatch && pqMatch[1]) {
           return parseInt(pqMatch[1], 10);
       }
+      // Fallback to counting ^XA commands if ^PQ is not present.
       return (zpl.match(/\^XA/g) || []).length;
   }, []);
 
@@ -136,9 +138,13 @@ export default function ZplPlayground() {
             description: message,
             variant: "destructive",
         });
+        setRenderResult({
+            ...renderResult!,
+            logs: [...(renderResult?.logs || []), message]
+        });
     }
     setIsLoading(false);
-  }, [toast, countLabels]);
+  }, [toast, countLabels, renderResult]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
