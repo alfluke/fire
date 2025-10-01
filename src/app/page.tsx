@@ -4,7 +4,6 @@ import React, { useState, useCallback, useRef, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { saveAs } from "file-saver";
 import { Loader2, Download, FileText, Bot, Grid, ZoomIn, ZoomOut, Redo, Eraser } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,8 +24,6 @@ import {
   EXAMPLE_ZPL, DPI_OPTIONS, UNIT_OPTIONS, DEFAULT_DPI, DEFAULT_WIDTH,
   DEFAULT_HEIGHT, DEFAULT_UNIT,
 } from "@/lib/constants";
-import { zplRender, type ZplRenderOutput } from "@/lib/zpl-renderer";
-import { generatePdf } from "@/lib/pdf-generator";
 
 const formSchema = z.object({
   zpl: z.string().min(1, "ZPL code cannot be empty."),
@@ -38,6 +35,15 @@ const formSchema = z.object({
 });
 
 type FormData = z.infer<typeof formSchema>;
+export interface ZplRenderOutput {
+  imageDataUrl: string;
+  widthPx: number;
+  heightPx: number;
+  logs: string[];
+  orientation: '0' | '90';
+  dpi: number;
+}
+
 
 export default function ZplPlayground() {
   const { toast } = useToast();
@@ -70,46 +76,12 @@ export default function ZplPlayground() {
   const handleRender = useCallback(async (data: FormData) => {
     setIsLoading(true);
     setRenderResult(null);
-
-    const renderTimeout = setTimeout(() => {
-      setIsLoading(false);
-      toast({
-        title: "Render Timeout",
-        description: "The rendering process took too long and was aborted.",
+    toast({
+        title: "Render not implemented",
+        description: "The rendering logic needs to be implemented.",
         variant: "destructive",
-      });
-    }, 10000); // 10 second timeout
-
-    try {
-      const widthIn = data.unit === "mm" ? data.width / 25.4 : data.width;
-      const heightIn = data.unit === "mm" ? data.height / 25.4 : data.height;
-      
-      const result = await zplRender({
-        zpl: data.zpl,
-        dpi: data.dpi,
-        media: { widthIn, heightIn },
-        orientation: data.orientation as '0' | '90',
-      });
-      
-      setRenderResult(result);
-      if (result.logs.some(log => log.toLowerCase().includes("error") || log.toLowerCase().includes("warn"))) {
-        toast({
-          title: "Render Complete with Issues",
-          description: "Check the logs panel for details.",
-          variant: "default",
-        });
-      }
-    } catch (error) {
-      console.error("Render error:", error);
-      toast({
-        title: "Render Failed",
-        description: error instanceof Error ? error.message : "An unknown error occurred.",
-        variant: "destructive",
-      });
-    } finally {
-      clearTimeout(renderTimeout);
-      setIsLoading(false);
-    }
+    });
+    setIsLoading(false);
   }, [toast]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,27 +103,7 @@ export default function ZplPlayground() {
       toast({ title: "Nothing to download", description: "Please render a label first.", variant: "destructive" });
       return;
     }
-
-    if (format === 'png') {
-      saveAs(renderResult.imageDataUrl, "label.png");
-    } else {
-      try {
-        const { width, height, unit } = getValues();
-        const widthIn = unit === 'mm' ? width / 25.4 : width;
-        const heightIn = unit === 'mm' ? height / 25.4 : height;
-        
-        const pdfBytes = await generatePdf({
-            imageDataUrl: renderResult.imageDataUrl,
-            widthIn: renderResult.orientation === '90' ? heightIn : widthIn,
-            heightIn: renderResult.orientation === '90' ? widthIn : heightIn,
-        });
-        const blob = new Blob([pdfBytes], { type: "application/pdf" });
-        saveAs(blob, "label.pdf");
-      } catch (error) {
-        toast({ title: "PDF Generation Failed", description: "Could not generate PDF file.", variant: "destructive" });
-        console.error(error);
-      }
-    }
+    // Download logic to be implemented
   };
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
