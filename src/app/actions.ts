@@ -37,6 +37,8 @@ async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex: 
         method: 'POST',
         headers: {
             'Accept': format === 'pdf' ? 'application/pdf' : 'image/png',
+            // This header is crucial to avoid the 415 Unsupported Media Type error
+            'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: zpl
     });
