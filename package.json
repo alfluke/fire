@@ -44,6 +44,8 @@
     "firebase": "^11.9.1",
     "file-saver": "^2.0.5",
     "genkit": "^1.20.0",
+    "get-stream": "^8.0.1",
+    "labelary": "^1.1.1",
     "lucide-react": "^0.475.0",
     "next": "15.3.3",
     "pako": "^2.1.0",

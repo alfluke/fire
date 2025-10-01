@@ -19,7 +19,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
 import {
   EXAMPLE_ZPL, DPI_OPTIONS, UNIT_OPTIONS, DEFAULT_DPI, DEFAULT_WIDTH,
@@ -78,12 +78,12 @@ export default function ZplPlayground() {
         description: "The rendering process took too long and was aborted.",
         variant: "destructive",
       });
-    }, 5000); // 5 second timeout
+    }, 10000); // 10 second timeout
 
     try {
       const widthIn = data.unit === "mm" ? data.width / 25.4 : data.width;
       const heightIn = data.unit === "mm" ? data.height / 25.4 : data.height;
-
+      
       const result = await zplRender({
         zpl: data.zpl,
         dpi: data.dpi,
@@ -92,7 +92,7 @@ export default function ZplPlayground() {
       });
       
       setRenderResult(result);
-      if (result.logs.some(log => log.startsWith("ERROR") || log.startsWith("WARN"))) {
+      if (result.logs.some(log => log.toLowerCase().includes("error") || log.toLowerCase().includes("warn"))) {
         toast({
           title: "Render Complete with Issues",
           description: "Check the logs panel for details.",
@@ -165,7 +165,7 @@ export default function ZplPlayground() {
     
     const img = new Image();
     img.onload = () => {
-      const { widthPx, heightPx } = renderResult;
+      const { widthPx, heightPx, dpi } = renderResult;
       canvas.width = widthPx;
       canvas.height = heightPx;
       ctx.clearRect(0, 0, widthPx, heightPx);
@@ -176,7 +176,7 @@ export default function ZplPlayground() {
       if (showGrid) {
         ctx.strokeStyle = "rgba(0, 0, 0, 0.1)";
         ctx.lineWidth = 1;
-        const gridSize = renderResult.dpi; // 1 inch grid
+        const gridSize = dpi; // 1 inch grid
 
         for (let x = gridSize; x < widthPx; x += gridSize) {
             ctx.beginPath();
@@ -262,7 +262,7 @@ export default function ZplPlayground() {
                         <CardContent className="p-0 h-full">
                             <ScrollArea className="h-full w-full rounded-md border p-4 font-mono text-xs">
                                 {renderResult?.logs && renderResult.logs.length > 0 ? (
-                                    renderResult.logs.map((log, index) => <p key={index} className={log.startsWith("ERROR") ? 'text-destructive' : log.startsWith('WARN') ? 'text-amber-600' : ''}>{log}</p>)
+                                    renderResult.logs.map((log, index) => <p key={index} className={log.toLowerCase().includes("error") ? 'text-destructive' : log.toLowerCase().includes('warn') ? 'text-amber-600' : ''}>{log}</p>)
                                 ) : (
                                     <p className="text-muted-foreground">No logs yet. Click Render to see output.</p>
                                 )}
