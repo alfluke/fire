@@ -73,6 +73,10 @@ export default function ZplPlayground() {
   const zplValue = watch("zpl");
 
   const countLabels = useCallback((zpl: string) => {
+      const pqMatch = zpl.match(/\^PQ(\d+)/);
+      if (pqMatch && pqMatch[1]) {
+          return parseInt(pqMatch[1], 10);
+      }
       return (zpl.match(/\^XA/g) || []).length;
   }, []);
 
@@ -80,9 +84,9 @@ export default function ZplPlayground() {
     const labelCount = countLabels(zplValue);
     setTotalLabels(labelCount > 0 ? labelCount : 1);
     if (currentLabelIndex > (labelCount || 1)) {
-        setCurrentLabelIndex(labelCount || 1);
+        setCurrentLabelIndex(1);
     }
-  }, [zplValue, countLabels]);
+  }, [zplValue, countLabels, currentLabelIndex]);
 
 
   useEffect(() => {
@@ -151,17 +155,21 @@ export default function ZplPlayground() {
   };
   
   const handleDownload = async (format: 'png' | 'pdf') => {
-    if (!renderResult) {
-      toast({ title: "Nothing to download", description: "Please render a label first.", variant: "destructive" });
+    const formData = getValues();
+    if (!formData.zpl) {
+      toast({ title: "Nothing to download", description: "Please enter ZPL code first.", variant: "destructive" });
       return;
     }
 
     if (format === 'png') {
+        if (!renderResult) {
+            toast({ title: "Nothing to download", description: "Please render a label first.", variant: "destructive" });
+            return;
+        }
         saveAs(renderResult.imageDataUrl, `label-${currentLabelIndex}.png`);
     } else {
         setIsDownloadingPdf(true);
         try {
-            const formData = getValues();
             const pdfDataUrl = await downloadPdfAction(formData);
             saveAs(pdfDataUrl, "labels.pdf");
         } catch (error) {
@@ -377,7 +385,7 @@ export default function ZplPlayground() {
                   <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('png')} disabled={!renderResult}>
                     <Download className="mr-2 h-4 w-4" /> PNG
                   </Button>
-                  <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('pdf')} disabled={!renderResult || isDownloadingPdf}>
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('pdf')} disabled={!zplValue || isDownloadingPdf}>
                     {isDownloadingPdf ? <Loader2 className="animate-spin mr-2" /> : <Download className="mr-2 h-4 w-4" />}
                      PDF
                   </Button>
