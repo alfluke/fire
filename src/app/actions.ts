@@ -22,14 +22,18 @@ export async function renderZplAction(data: FormData): Promise<string> {
     
     const url = `https://api.labelary.com/v1/printers/${dpi}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/`;
 
-    const response = await fetch(url, {
+    const headers = new Headers();
+    headers.append('Accept', 'image/png');
+    headers.append('Content-Type', 'text/plain');
+
+    const request = new Request(url, {
         method: 'POST',
-        headers: {
-            'Accept': 'image/png', // We want a PNG back
-            'Content-Type': 'text/plain'
-        },
-        body: zpl
+        headers: headers,
+        body: zpl,
+        redirect: 'follow'
     });
+    
+    const response = await fetch(request);
 
     if (!response.ok) {
         const errorText = await response.text();
