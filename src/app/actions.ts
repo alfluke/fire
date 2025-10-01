@@ -30,9 +30,11 @@ async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex?:
     
     const dpmm = dpiToDpmm(dpi);
     
-    // When labelIndex is specified for PNG rendering, include it in the URL.
-    // When it's not specified (for PDF downloads), omit it so the API respects the ZPL's ^PQ command.
-    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}${labelIndex !== undefined ? `/${labelIndex}` : ''}`;
+    const orientationValue = orientation === '90' ? 1 : 0;
+    
+    // When labelIndex is provided (for PNG preview), include it in the URL.
+    // When it is not (for PDF download), omit it so the API respects the ZPL's ^PQ command.
+    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientationValue}${labelIndex !== undefined ? `/${labelIndex}` : ''}`;
 
     const response = await fetch(url, {
         method: 'POST',
