@@ -22,7 +22,7 @@ function dpiToDpmm(dpi: number): number {
     }
 }
 
-async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex: number = 0): Promise<ArrayBuffer> {
+async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex?: number): Promise<ArrayBuffer> {
     const { zpl, dpi, width, height, orientation, unit } = data;
 
     const widthIn = unit === 'mm' ? width / 25.4 : width;
@@ -30,14 +30,15 @@ async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex: 
     
     const dpmm = dpiToDpmm(dpi);
     
-    // Labelary is 1-indexed for single labels, 0 for all labels (in PDF)
-    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}/${labelIndex}`;
+    // When labelIndex is specified for PNG rendering, include it in the URL.
+    // When it's not specified (for PDF downloads), omit it so the API respects the ZPL's ^PQ command.
+    const indexSegment = labelIndex !== undefined ? `/${labelIndex}` : '';
+    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}${indexSegment}`;
 
     const response = await fetch(url, {
         method: 'POST',
         headers: {
             'Accept': format === 'pdf' ? 'application/pdf' : 'image/png',
-            // This header is crucial to avoid the 415 Unsupported Media Type error
             'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: zpl
@@ -58,8 +59,8 @@ export async function renderZplAction(data: FormData, labelIndex: number): Promi
 }
 
 export async function downloadPdfAction(data: FormData): Promise<string> {
-    // A value of 0 for labelIndex tells Labelary to return all labels in one PDF
-    const pdfBuffer = await fetchLabelary(data, 'pdf', 0); 
+    // Omitting labelIndex tells Labelary to respect the ^PQ command in the ZPL
+    const pdfBuffer = await fetchLabelary(data, 'pdf'); 
     const base64Pdf = Buffer.from(pdfBuffer).toString('base64');
     return `data:application/pdf;base64,${base64Pdf}`;
 }
