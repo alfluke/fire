@@ -32,8 +32,7 @@ async function fetchLabelary(data: FormData, format: 'png' | 'pdf', labelIndex?:
     
     // When labelIndex is specified for PNG rendering, include it in the URL.
     // When it's not specified (for PDF downloads), omit it so the API respects the ZPL's ^PQ command.
-    const indexSegment = labelIndex !== undefined ? `/${labelIndex}` : '';
-    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}${indexSegment}`;
+    const url = `http://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${widthIn}x${heightIn}/${orientation === '90' ? 1 : 0}${labelIndex !== undefined ? `/${labelIndex}` : ''}`;
 
     const response = await fetch(url, {
         method: 'POST',
