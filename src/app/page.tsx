@@ -4,7 +4,7 @@ import React, { useState, useCallback, useRef, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Download, FileText, Bot, Grid, ZoomIn, ZoomOut, Redo, Eraser } from "lucide-react";
+import { Loader2, Download, FileText, Bot, Grid, ZoomIn, ZoomOut, Redo, Eraser, ChevronLeft, ChevronRight } from "lucide-react";
 import { saveAs } from "file-saver";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,8 @@ export default function ZplPlayground() {
   const [zoom, setZoom] = useState(1);
   const [showGrid, setShowGrid] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [currentLabelIndex, setCurrentLabelIndex] = useState(1);
+  const [totalLabels, setTotalLabels] = useState(1);
 
   const { control, handleSubmit, getValues, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -70,17 +72,34 @@ export default function ZplPlayground() {
 
   const zplValue = watch("zpl");
 
+  const countLabels = useCallback((zpl: string) => {
+      return (zpl.match(/\^XA/g) || []).length;
+  }, []);
+
+  useEffect(() => {
+    const labelCount = countLabels(zplValue);
+    setTotalLabels(labelCount > 0 ? labelCount : 1);
+    if (currentLabelIndex > labelCount && labelCount > 0) {
+        setCurrentLabelIndex(labelCount);
+    } else if (labelCount === 0) {
+        setCurrentLabelIndex(1);
+    }
+  }, [zplValue, countLabels, currentLabelIndex]);
+
+
   useEffect(() => {
     if (errors.zpl) toast({ title: "Validation Error", description: errors.zpl.message, variant: "destructive" });
     if (errors.width) toast({ title: "Validation Error", description: "Width must be a positive number.", variant: "destructive" });
     if (errors.height) toast({ title: "Validation Error", description: "Height must be a positive number.", variant: "destructive" });
   }, [errors, toast]);
 
-  const handleRender = useCallback(async (data: FormData) => {
+  const handleRender = useCallback(async (data: FormData, labelIndex: number = 1) => {
     setIsLoading(true);
     setRenderResult(null);
+    setCurrentLabelIndex(labelIndex);
+
     try {
-        const result = await renderZplAction(data);
+        const result = await renderZplAction(data, labelIndex);
         const { width, height, unit, dpi, orientation } = data;
         
         let widthPx, heightPx;
@@ -100,7 +119,7 @@ export default function ZplPlayground() {
             imageDataUrl: result,
             widthPx: widthPx,
             heightPx: heightPx,
-            logs: ["Rendered successfully via Labelary API."],
+            logs: [`Rendered label ${labelIndex} of ${totalLabels} successfully via Labelary API.`],
             orientation: orientation,
             dpi: dpi
         });
@@ -116,7 +135,7 @@ export default function ZplPlayground() {
         });
     }
     setIsLoading(false);
-  }, [toast]);
+  }, [toast, totalLabels]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -139,13 +158,13 @@ export default function ZplPlayground() {
     }
 
     if (format === 'png') {
-        saveAs(renderResult.imageDataUrl, "label.png");
+        saveAs(renderResult.imageDataUrl, `label-${currentLabelIndex}.png`);
     } else {
         setIsDownloadingPdf(true);
         try {
             const formData = getValues();
             const pdfDataUrl = await downloadPdfAction(formData);
-            saveAs(pdfDataUrl, "label.pdf");
+            saveAs(pdfDataUrl, "labels.pdf");
         } catch (error) {
             let message = "An unknown error occurred while generating the PDF.";
             if (error instanceof Error) {
@@ -207,6 +226,21 @@ export default function ZplPlayground() {
   const physicalWidth = currentUnit === 'mm' ? currentWidth.toFixed(1) : currentWidth.toFixed(2);
   const physicalHeight = currentUnit === 'mm' ? currentHeight.toFixed(1) : currentHeight.toFixed(2);
 
+  const onRenderSubmit = (data: FormData) => {
+    const labelCount = countLabels(data.zpl);
+    setTotalLabels(labelCount > 0 ? labelCount : 1);
+    setCurrentLabelIndex(1);
+    handleRender(data, 1);
+  };
+
+  const handlePageChange = (direction: 'next' | 'prev') => {
+    const newIndex = direction === 'next' ? currentLabelIndex + 1 : currentLabelIndex - 1;
+    if (newIndex > 0 && newIndex <= totalLabels) {
+      handleRender(getValues(), newIndex);
+    }
+  };
+
+
   return (
     <TooltipProvider>
       <div className="container mx-auto p-4 md:p-8 h-full">
@@ -218,7 +252,7 @@ export default function ZplPlayground() {
               <CardDescription>Configure and render your ZPL label.</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col gap-4">
-              <form onSubmit={handleSubmit(handleRender)} className="flex flex-col gap-6 flex-1">
+              <form onSubmit={handleSubmit(onRenderSubmit)} className="flex flex-col gap-6 flex-1">
                 <Tabs defaultValue="zpl" className="flex-1 flex flex-col">
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="zpl">ZPL Code</TabsTrigger>
@@ -341,7 +375,7 @@ export default function ZplPlayground() {
 
                 <div className="flex flex-col sm:flex-row gap-2 mt-auto pt-4">
                   <Button type="submit" className="w-full" disabled={isLoading || !zplValue}>
-                    {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Redo className="mr-2 h-4 w-4"/>}
+                    {isLoading && currentLabelIndex === 1 ? <Loader2 className="animate-spin mr-2" /> : <Redo className="mr-2 h-4 w-4"/>}
                     Render
                   </Button>
                   <Button type="button" variant="secondary" className="w-full" onClick={() => handleDownload('png')} disabled={!renderResult}>
@@ -366,16 +400,29 @@ export default function ZplPlayground() {
                     {renderResult ? `Rendered: ${renderResult.widthPx} x ${renderResult.heightPx} px | ${physicalWidth} x ${physicalHeight} ${currentUnit} @ ${currentDpi}dpi` : "Your rendered label will appear here."}
                   </CardDescription>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <Grid className="h-4 w-4 text-muted-foreground"/>
-                    <Switch checked={showGrid} onCheckedChange={setShowGrid} aria-label="Toggle Grid"/>
-                  </div>
-                  <div className="flex items-center gap-2 w-40">
-                    <ZoomOut className="h-4 w-4 text-muted-foreground" />
-                    <Slider value={[zoom]} onValueChange={(v) => setZoom(v[0])} min={0.1} max={3} step={0.1} />
-                    <ZoomIn className="h-4 w-4 text-muted-foreground" />
-                  </div>
+                 <div className="flex items-center gap-4">
+                    {renderResult && totalLabels > 1 && (
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="icon" onClick={() => handlePageChange('prev')} disabled={isLoading || currentLabelIndex <= 1}>
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <span className="text-sm font-medium text-muted-foreground">
+                          {currentLabelIndex} / {totalLabels}
+                        </span>
+                        <Button variant="outline" size="icon" onClick={() => handlePageChange('next')} disabled={isLoading || currentLabelIndex >= totalLabels}>
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <Grid className="h-4 w-4 text-muted-foreground"/>
+                      <Switch checked={showGrid} onCheckedChange={setShowGrid} aria-label="Toggle Grid"/>
+                    </div>
+                    <div className="flex items-center gap-2 w-40">
+                      <ZoomOut className="h-4 w-4 text-muted-foreground" />
+                      <Slider value={[zoom]} onValueChange={(v) => setZoom(v[0])} min={0.1} max={3} step={0.1} />
+                      <ZoomIn className="h-4 w-4 text-muted-foreground" />
+                    </div>
                 </div>
               </div>
             </CardHeader>
