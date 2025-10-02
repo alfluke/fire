@@ -73,13 +73,12 @@ export default function ZplPlayground() {
   const zplValue = watch("zpl");
 
   const countLabels = useCallback((zpl: string) => {
-      // A more robust way to count labels, accounting for ^PQ command.
-      const pqMatch = zpl.match(/\^PQ(\d+)/);
-      if (pqMatch && pqMatch[1]) {
-          return parseInt(pqMatch[1], 10);
-      }
-      // Fallback to counting ^XA commands if ^PQ is not present.
-      return (zpl.match(/\^XA/g) || []).length;
+    const pqMatch = zpl.match(/\^PQ(\d+)/);
+    if (pqMatch && pqMatch[1]) {
+      return parseInt(pqMatch[1], 10);
+    }
+    const xaCount = (zpl.match(/\^XA/g) || []).length;
+    return xaCount > 0 ? xaCount : 1;
   }, []);
 
   useEffect(() => {
@@ -105,7 +104,7 @@ export default function ZplPlayground() {
     try {
         const result = await renderZplAction(data, labelIndex);
         const { width, height, unit, dpi, orientation } = data;
-        const currentTotalLabels = countLabels(data.zpl) > 0 ? countLabels(data.zpl) : 1;
+        const currentTotalLabels = countLabels(data.zpl);
         
         let widthPx, heightPx;
         if (unit === 'in') {
